@@ -1,0 +1,2389 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Klinik Harmoni Miri — Antenatal Care & Appointment System</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif']
+          },
+          colors: {
+            clinical: {
+              50: '#f0fdfa',
+              100: '#ccfbf1',
+              200: '#99f6e4',
+              600: '#0d9488',
+              700: '#0f766e',
+              800: '#115e59',
+              900: '#134e4a'
+            },
+            maternal: {
+              50: '#fff1f2',
+              100: '#ffe4e6',
+              600: '#e11d48',
+              700: '#be123c'
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+    @media print {
+      .no-print {
+        display: none !important;
+      }
+      body {
+        background: #ffffff !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col">
+  <!-- Toast Notification Banner -->
+  <div id="toast-container" class="no-print fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- Top Clinic Header -->
+  <header class="no-print bg-white border-b border-slate-200 shadow-2xs sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <!-- Clinic Identity -->
+        <div class="flex items-center gap-3.5">
+          <div class="w-12 h-12 rounded-2xl bg-clinical-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+            <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+            </svg>
+          </div>
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">Klinik Harmoni Miri</h1>
+              <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-clinical-100 text-clinical-800">
+                Antenatal Care &amp; Appointment System
+              </span>
+              <span id="header-mode-badge" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-sky-100 text-sky-800">
+                Public Patient Booking
+              </span>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 text-xs sm:text-sm text-slate-600 mt-1">
+              <span class="inline-flex items-center gap-1.5 font-medium text-slate-800">
+                <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                Tuesday &amp; Thursday &bull; 9:00 AM – 12:00 PM (15-min slots)
+              </span>
+              <span id="staff-blocked-pill-wrap" class="hidden inline-flex items-center gap-2">
+                <span class="text-slate-300">|</span>
+                <button
+                  type="button"
+                  onclick="switchTab('schedule')"
+                  class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 transition cursor-pointer"
+                >
+                  <span>Doctor Not Available:</span>
+                  <span id="header-blocked-count" class="px-1.5 py-0.5 rounded-full bg-rose-600 text-white">0</span>
+                </button>
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Role Access & Backup Controls -->
+        <div class="flex flex-wrap items-center gap-2 self-start lg:self-auto">
+          <!-- Public Mode Login Button -->
+          <div id="public-header-controls" class="flex items-center gap-2">
+            <button
+              type="button"
+              onclick="openStaffLoginModal()"
+              class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold shadow-2xs transition cursor-pointer"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+              </svg>
+              Doctor / Nurse Login
+            </button>
+          </div>
+
+          <!-- Staff Mode Header Controls (Hidden in Public Mode) -->
+          <div id="staff-header-controls" class="hidden flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onclick="exportAppointmentsCSV()"
+              class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-clinical-50 hover:bg-clinical-100 text-clinical-800 border border-clinical-200 text-xs font-semibold transition cursor-pointer"
+            >
+              Export CSV
+            </button>
+            <button
+              type="button"
+              onclick="exportAppointmentsJSON()"
+              class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-xs font-semibold transition cursor-pointer"
+            >
+              Export JSON
+            </button>
+            <button
+              type="button"
+              onclick="resetDemoData()"
+              class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-600 border border-slate-200 text-xs font-medium transition cursor-pointer"
+            >
+              Reset Demo
+            </button>
+            <button
+              type="button"
+              onclick="lockStaffMode()"
+              class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shadow-2xs transition cursor-pointer"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+              </svg>
+              Lock / Public View
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Large Color-Coded Table Navigation Buttons (Visible ONLY to Doctor / Nurse Staff) -->
+      <nav id="staff-nav-bar" aria-label="System Tables and Forms" class="hidden mt-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
+        <!-- Button 1 (Teal): Register & Book -->
+        <button
+          type="button"
+          data-tab="registration"
+          onclick="switchTab('registration')"
+          class="nav-card-btn group text-left p-3.5 rounded-2xl border-2 transition-all flex items-center justify-between gap-2 cursor-pointer"
+        >
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="w-10 h-10 rounded-xl bg-teal-100 text-teal-700 flex items-center justify-center shrink-0">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" />
+              </svg>
+            </div>
+            <div class="truncate">
+              <div class="text-xs sm:text-sm font-bold text-slate-900 truncate">Register &amp; Book</div>
+              <div class="text-[11px] text-slate-500 truncate">Staff Patient Entry</div>
+            </div>
+          </div>
+          <span class="px-2 py-0.5 rounded-lg text-[11px] font-bold bg-teal-100 text-teal-800 shrink-0">Staff</span>
+        </button>
+
+        <!-- Button 2 (Sky Blue): Public Self-Booking Form Preview -->
+        <button
+          type="button"
+          data-tab="self-booking"
+          onclick="switchTab('self-booking')"
+          class="nav-card-btn group text-left p-3.5 rounded-2xl border-2 transition-all flex items-center justify-between gap-2 cursor-pointer"
+        >
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="w-10 h-10 rounded-xl bg-sky-100 text-sky-700 flex items-center justify-center shrink-0">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+              </svg>
+            </div>
+            <div class="truncate">
+              <div class="text-xs sm:text-sm font-bold text-slate-900 truncate">Public Booking Form</div>
+              <div class="text-[11px] text-slate-500 truncate">Patient View Preview</div>
+            </div>
+          </div>
+          <span class="px-2 py-0.5 rounded-lg text-[11px] font-bold bg-sky-100 text-sky-800 shrink-0">Public</span>
+        </button>
+
+        <!-- Button 3 (Indigo): Appointments Table -->
+        <button
+          type="button"
+          data-tab="appointments"
+          onclick="switchTab('appointments')"
+          class="nav-card-btn group text-left p-3.5 rounded-2xl border-2 transition-all flex items-center justify-between gap-2 cursor-pointer"
+        >
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="w-10 h-10 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center shrink-0">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M3 14h18m-9-4v8m-7 0h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+              </svg>
+            </div>
+            <div class="truncate">
+              <div class="text-xs sm:text-sm font-bold text-slate-900 truncate">Appointments Table</div>
+              <div class="text-[11px] text-slate-500 truncate">Table &amp; WhatsApp</div>
+            </div>
+          </div>
+          <span id="nav-count-appointments" class="px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-indigo-600 text-white shrink-0">0</span>
+        </button>
+
+        <!-- Button 4 (Rose): Doctor Leave Table -->
+        <button
+          type="button"
+          data-tab="schedule"
+          onclick="switchTab('schedule')"
+          class="nav-card-btn group text-left p-3.5 rounded-2xl border-2 transition-all flex items-center justify-between gap-2 cursor-pointer"
+        >
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="w-10 h-10 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center shrink-0">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+            </div>
+            <div class="truncate">
+              <div class="text-xs sm:text-sm font-bold text-slate-900 truncate">Doctor Leave Table</div>
+              <div class="text-[11px] text-slate-500 truncate">Doctor Not Available</div>
+            </div>
+          </div>
+          <span id="nav-count-blocked" class="px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-rose-600 text-white shrink-0">0</span>
+        </button>
+
+        <!-- Button 5 (Slate): Setup & Staff PIN -->
+        <button
+          type="button"
+          data-tab="guide"
+          onclick="switchTab('guide')"
+          class="nav-card-btn group text-left p-3.5 rounded-2xl border-2 transition-all flex items-center justify-between gap-2 cursor-pointer"
+        >
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="w-10 h-10 rounded-xl bg-slate-200 text-slate-700 flex items-center justify-center shrink-0">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+              </svg>
+            </div>
+            <div class="truncate">
+              <div class="text-xs sm:text-sm font-bold text-slate-900 truncate">Setup &amp; Staff PIN</div>
+              <div class="text-[11px] text-slate-500 truncate">Forms &amp; Security</div>
+            </div>
+          </div>
+          <span class="px-2 py-0.5 rounded-lg text-[11px] font-bold bg-slate-200 text-slate-800 shrink-0">Admin</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 flex-1">
+
+    <!-- ===================================================================== -->
+    <!-- VIEW 1: STAFF REGISTRATION & BOOKING FORM                             -->
+    <!-- ===================================================================== -->
+    <section id="tab-registration" class="tab-panel hidden space-y-6">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-xs p-6 sm:p-8">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-5 border-b border-slate-100">
+          <div>
+            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-teal-100 text-teal-800 mb-1.5">
+              Staff Entry &bull; Registration &amp; Slot Booking
+            </span>
+            <h2 class="text-lg sm:text-xl font-bold text-slate-900">Antenatal Patient Registration &amp; Appointment</h2>
+            <p class="text-xs sm:text-sm text-slate-500 mt-0.5">
+              Register a pregnant patient, calculate EDD from LMP or enter manually, and assign a 15-minute Tuesday/Thursday slot.
+            </p>
+          </div>
+          <div class="text-xs text-slate-500 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
+            Session Window: <strong class="text-slate-800">09:00 AM – 12:00 PM</strong>
+          </div>
+        </div>
+
+        <form id="staff-booking-form" onsubmit="handleStaffBookingSubmit(event)" class="mt-6 space-y-8">
+          <!-- Step 1: Patient Identity -->
+          <div>
+            <h3 class="text-sm font-bold uppercase tracking-wider text-teal-700 mb-4">1. Patient &amp; Maternal Details</h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              <div>
+                <label for="staff-name" class="block text-xs font-bold text-slate-700 mb-1.5">
+                  Patient Full Name <span class="text-maternal-600">*</span>
+                </label>
+                <input
+                  type="text"
+                  id="staff-name"
+                  required
+                  placeholder="e.g., Dayang Nurul Huda"
+                  class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500"
+                />
+              </div>
+
+              <div>
+                <label for="staff-ic" class="block text-xs font-bold text-slate-700 mb-1.5">
+                  NRIC / Passport Number <span class="text-maternal-600">*</span>
+                </label>
+                <input
+                  type="text"
+                  id="staff-ic"
+                  required
+                  placeholder="e.g., 960412-13-5428"
+                  class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-teal-500"
+                />
+              </div>
+
+              <div>
+                <label for="staff-phone" class="block text-xs font-bold text-slate-700 mb-1.5">
+                  WhatsApp / Mobile Number <span class="text-maternal-600">*</span>
+                </label>
+                <input
+                  type="tel"
+                  id="staff-phone"
+                  required
+                  placeholder="e.g., 019-882 3410"
+                  class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500"
+                />
+              </div>
+
+              <div>
+                <label for="staff-book-record" class="block text-xs font-bold text-slate-700 mb-1.5">
+                  Pink Book / Antenatal Record No.
+                </label>
+                <input
+                  type="text"
+                  id="staff-book-record"
+                  placeholder="e.g., KKM-MRI-2026-0142"
+                  class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-teal-500"
+                />
+              </div>
+
+              <div>
+                <label for="staff-lmp" class="block text-xs font-bold text-slate-700 mb-1.5">
+                  Last Menstrual Period (LMP)
+                </label>
+                <input
+                  type="date"
+                  id="staff-lmp"
+                  onchange="calculateEDDFromInput('staff-lmp', 'staff-edd', 'staff-ga-preview')"
+                  class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500"
+                />
+              </div>
+
+              <div>
+                <div class="flex items-center justify-between mb-1.5">
+                  <label for="staff-edd" class="block text-xs font-bold text-slate-700">
+                    Expected Due Date (EDD)
+                  </label>
+                  <span id="staff-ga-preview" class="text-[11px] font-bold text-teal-700"></span>
+                </div>
+                <input
+                  type="date"
+                  id="staff-edd"
+                  class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500"
+                />
+              </div>
+
+              <div>
+                <label for="staff-gravida" class="block text-xs font-bold text-slate-700 mb-1.5">
+                  Gravida / Parity (G / P)
+                </label>
+                <input
+                  type="text"
+                  id="staff-gravida"
+                  placeholder="e.g., G2P1"
+                  class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500"
+                />
+              </div>
+
+              <div>
+                <label for="staff-visit-type" class="block text-xs font-bold text-slate-700 mb-1.5">
+                  Antenatal Visit Type <span class="text-maternal-600">*</span>
+                </label>
+                <select
+                  id="staff-visit-type"
+                  class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-teal-500"
+                >
+                  <option value="Booking Visit (1st Trimester)">Booking Visit (1st Trimester)</option>
+                  <option value="Routine Antenatal Checkup" selected>Routine Antenatal Checkup</option>
+                  <option value="Detailed Scan / Growth Scan">Detailed Scan / Growth Scan</option>
+                  <option value="GDM / Blood Pressure Review">GDM / Blood Pressure Review</option>
+                  <option value="Third Trimester / Birth Plan">Third Trimester / Birth Plan</option>
+                </select>
+              </div>
+
+              <div>
+                <label for="staff-risk" class="block text-xs font-bold text-slate-700 mb-1.5">
+                  Clinical Risk Level
+                </label>
+                <select
+                  id="staff-risk"
+                  class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-teal-500"
+                >
+                  <option value="Low Risk" selected>Low Risk</option>
+                  <option value="Moderate Risk">Moderate Risk</option>
+                  <option value="High Risk">High Risk</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- Step 2: Clinic Date & 15-Minute Slot Picker -->
+          <div>
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
+              <h3 class="text-sm font-bold uppercase tracking-wider text-teal-700">2. Select Tuesday or Thursday Slot</h3>
+              <span id="staff-date-status" class="text-xs font-semibold text-slate-600"></span>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-5 items-start">
+              <div>
+                <label for="staff-appt-date" class="block text-xs font-bold text-slate-700 mb-1.5">
+                  Appointment Date <span class="text-maternal-600">*</span>
+                </label>
+                <input
+                  type="date"
+                  id="staff-appt-date"
+                  required
+                  onchange="handleApptDateChange('staff')"
+                  class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500"
+                />
+                <p class="text-[11px] text-slate-500 mt-1.5">
+                  Antenatal sessions run every <strong>Tuesday</strong> &amp; <strong>Thursday</strong>, 9:00 AM – 12:00 PM.
+                </p>
+              </div>
+
+              <div class="lg:col-span-2">
+                <div class="flex items-center justify-between mb-1.5">
+                  <label class="block text-xs font-bold text-slate-700">
+                    Available 15-Minute Time Slots <span class="text-maternal-600">*</span>
+                  </label>
+                  <span id="staff-selected-slot-label" class="text-xs font-bold text-teal-700">None selected</span>
+                </div>
+                <input type="hidden" id="staff-appt-slot" required />
+                <div id="staff-slots-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Step 3: Notes & Submit -->
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-end pt-2 border-t border-slate-100">
+            <div class="md:col-span-2">
+              <label for="staff-notes" class="block text-xs font-bold text-slate-700 mb-1.5">
+                Clinical / Nurse Notes
+              </label>
+              <input
+                type="text"
+                id="staff-notes"
+                placeholder="e.g., Bring Pink Book & fasting blood sugar log"
+                class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500"
+              />
+            </div>
+            <div>
+              <button
+                type="submit"
+                class="w-full py-3 px-5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-sm font-bold shadow-xs transition cursor-pointer"
+              >
+                Save Registration &amp; Book Slot
+              </button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- VIEW 2: PUBLIC PATIENT SELF-BOOKING FORM                              -->
+    <!-- ===================================================================== -->
+    <section id="tab-self-booking" class="tab-panel space-y-6">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+        <!-- Form Banner -->
+        <div class="bg-gradient-to-r from-sky-700 via-teal-700 to-clinical-700 text-white p-6 sm:p-8">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-white/15 text-white">
+              Klinik Harmoni Miri &bull; Patient Self-Booking
+            </span>
+            <span class="text-xs font-semibold text-teal-100">
+              Tue &amp; Thu &bull; 9:00 AM – 12:00 PM
+            </span>
+          </div>
+          <h2 class="text-xl sm:text-2xl font-extrabold tracking-tight">Antenatal Appointment Request Form</h2>
+          <p class="text-xs sm:text-sm text-sky-100 mt-1 max-w-2xl">
+            Book your 15-minute antenatal checkup slot online. Already-booked slots and dates when the doctor is unavailable are automatically blocked.
+          </p>
+        </div>
+
+        <div class="p-6 sm:p-8 space-y-6">
+          <!-- Confirmation Receipt Card (Shown after booking) -->
+          <div id="gf-confirmation-card" class="hidden rounded-2xl border-2 border-emerald-300 bg-emerald-50 p-5 sm:p-6 space-y-3"></div>
+
+          <form id="google-form-style-booking" onsubmit="handlePublicBookingSubmit(event)" class="space-y-6">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div class="rounded-xl border border-slate-200 bg-slate-50/60 p-4">
+                <label for="gf-name" class="block text-xs font-bold text-slate-800 mb-1.5">
+                  Full Name (as in IC) <span class="text-maternal-600">*</span>
+                </label>
+                <input
+                  type="text"
+                  id="gf-name"
+                  required
+                  placeholder="Enter your full name"
+                  class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500"
+                />
+              </div>
+
+              <div class="rounded-xl border border-slate-200 bg-slate-50/60 p-4">
+                <label for="gf-ic" class="block text-xs font-bold text-slate-800 mb-1.5">
+                  IC / Passport Number <span class="text-maternal-600">*</span>
+                </label>
+                <input
+                  type="text"
+                  id="gf-ic"
+                  required
+                  placeholder="e.g., 970215-13-6102"
+                  class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-sky-500"
+                />
+              </div>
+
+              <div class="rounded-xl border border-slate-200 bg-slate-50/60 p-4">
+                <label for="gf-phone" class="block text-xs font-bold text-slate-800 mb-1.5">
+                  WhatsApp Phone Number <span class="text-maternal-600">*</span>
+                </label>
+                <input
+                  type="tel"
+                  id="gf-phone"
+                  required
+                  placeholder="e.g., 012-874 5521"
+                  class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500"
+                />
+              </div>
+
+              <div class="rounded-xl border border-slate-200 bg-slate-50/60 p-4">
+                <label for="gf-visit-type" class="block text-xs font-bold text-slate-800 mb-1.5">
+                  Type of Antenatal Visit <span class="text-maternal-600">*</span>
+                </label>
+                <select
+                  id="gf-visit-type"
+                  class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500"
+                >
+                  <option value="Booking Visit (1st Trimester)">Booking Visit (1st Trimester)</option>
+                  <option value="Routine Antenatal Checkup" selected>Routine Antenatal Checkup</option>
+                  <option value="Detailed Scan / Growth Scan">Detailed Scan / Growth Scan</option>
+                  <option value="GDM / Blood Pressure Review">GDM / Blood Pressure Review</option>
+                  <option value="Third Trimester / Birth Plan">Third Trimester / Birth Plan</option>
+                </select>
+              </div>
+
+              <div class="rounded-xl border border-slate-200 bg-slate-50/60 p-4">
+                <label for="gf-lmp" class="block text-xs font-bold text-slate-800 mb-1.5">
+                  Last Menstrual Period (LMP) (Optional)
+                </label>
+                <input
+                  type="date"
+                  id="gf-lmp"
+                  onchange="calculateEDDFromInput('gf-lmp', 'gf-edd', 'gf-ga-preview')"
+                  class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500"
+                />
+              </div>
+
+              <div class="rounded-xl border border-slate-200 bg-slate-50/60 p-4">
+                <div class="flex items-center justify-between mb-1.5">
+                  <label for="gf-edd" class="block text-xs font-bold text-slate-800">
+                    Expected Due Date (EDD) (Optional)
+                  </label>
+                  <span id="gf-ga-preview" class="text-[11px] font-bold text-sky-700"></span>
+                </div>
+                <input
+                  type="date"
+                  id="gf-edd"
+                  class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500"
+                />
+              </div>
+            </div>
+
+            <!-- Date & Slot Selection -->
+            <div class="rounded-2xl border border-slate-200 bg-slate-50/60 p-4 sm:p-5 space-y-4">
+              <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                <div>
+                  <label for="gf-appt-date" class="block text-xs font-bold text-slate-800">
+                    Preferred Clinic Date (Tuesday or Thursday) <span class="text-maternal-600">*</span>
+                  </label>
+                  <p class="text-[11px] text-slate-500">Pick any Tuesday or Thursday to view open 15-minute slots.</p>
+                </div>
+                <span id="gf-date-status" class="text-xs font-semibold text-slate-600"></span>
+              </div>
+
+              <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 items-start">
+                <div>
+                  <input
+                    type="date"
+                    id="gf-appt-date"
+                    required
+                    onchange="handleApptDateChange('gf')"
+                    class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500"
+                  />
+                </div>
+                <div class="lg:col-span-2">
+                  <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-bold text-slate-700">
+                      Choose Time Slot <span class="text-maternal-600">*</span>
+                    </span>
+                    <span id="gf-selected-slot-label" class="text-xs font-bold text-sky-700">None selected</span>
+                  </div>
+                  <input type="hidden" id="gf-appt-slot" required />
+                  <div id="gf-slots-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="rounded-xl border border-slate-200 bg-slate-50/60 p-4">
+              <label for="gf-notes" class="block text-xs font-bold text-slate-800 mb-1.5">
+                Symptoms, Questions, or Notes for the Doctor/Nurse (Optional)
+              </label>
+              <input
+                type="text"
+                id="gf-notes"
+                placeholder="e.g., Need ultrasound update or mild swelling"
+                class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500"
+              />
+            </div>
+
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pt-2">
+              <p class="text-xs text-slate-500">
+                Please bring your Antenatal Book (Pink Book) and IC when attending Klinik Harmoni Miri.
+              </p>
+              <button
+                type="submit"
+                class="py-3 px-6 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-sm font-bold shadow-xs transition cursor-pointer"
+              >
+                Confirm Appointment Request
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- VIEW 3: STAFF APPOINTMENTS TABLE & WHATSAPP REMINDER CENTER          -->
+    <!-- ===================================================================== -->
+    <section id="tab-appointments" class="tab-panel hidden space-y-6">
+      <!-- KPI Summary Cards -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs">
+          <div class="text-xs font-semibold text-slate-500">Total Appointments</div>
+          <div id="stat-total-appts" class="text-2xl font-extrabold text-slate-900 mt-1">0</div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs">
+          <div class="text-xs font-semibold text-slate-500">Confirmed / Booked</div>
+          <div id="stat-confirmed-appts" class="text-2xl font-extrabold text-indigo-700 mt-1">0</div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs">
+          <div class="text-xs font-semibold text-slate-500">Attended</div>
+          <div id="stat-attended-appts" class="text-2xl font-extrabold text-emerald-700 mt-1">0</div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs">
+          <div class="text-xs font-semibold text-slate-500">Doctor Unavailable Dates</div>
+          <div id="stat-blocked-dates" class="text-2xl font-extrabold text-rose-700 mt-1">0</div>
+        </div>
+      </div>
+
+      <!-- Appointments Table Card -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-xs p-6 space-y-4">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 pb-4 border-b border-slate-100">
+          <div>
+            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-100 text-indigo-800 mb-1">
+              Staff Records &bull; Live Schedule
+            </span>
+            <h2 class="text-lg sm:text-xl font-bold text-slate-900">Antenatal Appointments Table</h2>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <input
+              type="text"
+              id="appt-search-input"
+              oninput="renderAppointmentsTable()"
+              placeholder="Search name, IC, phone..."
+              class="rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            />
+            <input
+              type="date"
+              id="appt-date-filter"
+              onchange="renderAppointmentsTable()"
+              class="rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            />
+            <button
+              type="button"
+              onclick="clearAppointmentFilters()"
+              class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer"
+            >
+              Clear
+            </button>
+          </div>
+        </div>
+
+        <!-- Status Filter Pills -->
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" data-filter="all" onclick="setApptFilter('all')" class="appt-filter-btn px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer">All</button>
+            <button type="button" data-filter="Confirmed" onclick="setApptFilter('Confirmed')" class="appt-filter-btn px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer">Confirmed</button>
+            <button type="button" data-filter="Attended" onclick="setApptFilter('Attended')" class="appt-filter-btn px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer">Attended</button>
+            <button type="button" data-filter="Rescheduled" onclick="setApptFilter('Rescheduled')" class="appt-filter-btn px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer">Rescheduled</button>
+            <button type="button" data-filter="Cancelled" onclick="setApptFilter('Cancelled')" class="appt-filter-btn px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer">Cancelled</button>
+          </div>
+          <button
+            type="button"
+            onclick="window.print()"
+            class="no-print px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition cursor-pointer"
+          >
+            Print List
+          </button>
+        </div>
+
+        <!-- Responsive Table -->
+        <div class="overflow-x-auto rounded-xl border border-slate-200">
+          <table class="min-w-full divide-y divide-slate-200 text-left text-xs sm:text-sm">
+            <thead class="bg-slate-50 text-slate-600 font-bold">
+              <tr>
+                <th class="px-4 py-3">Date &amp; Slot</th>
+                <th class="px-4 py-3">Patient &amp; IC</th>
+                <th class="px-4 py-3">WhatsApp</th>
+                <th class="px-4 py-3">Visit &amp; GA/EDD</th>
+                <th class="px-4 py-3">Status</th>
+                <th class="px-4 py-3 text-right no-print">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="appointments-table-body" class="divide-y divide-slate-100 bg-white"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- WhatsApp Reminder Builder Card -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-xs p-6 space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 border-b border-slate-100">
+          <div>
+            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 mb-1">
+              Patient Outreach &bull; WhatsApp
+            </span>
+            <h3 class="text-lg font-bold text-slate-900">WhatsApp Appointment Reminder Composer</h3>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button type="button" id="lang-btn-en" onclick="setReminderLang('en')" class="px-3 py-1.5 rounded-xl text-xs font-bold border transition cursor-pointer">English</button>
+            <button type="button" id="lang-btn-ms" onclick="setReminderLang('ms')" class="px-3 py-1.5 rounded-xl text-xs font-bold border transition cursor-pointer">Bahasa Melayu</button>
+            <button type="button" id="lang-btn-zh" onclick="setReminderLang('zh')" class="px-3 py-1.5 rounded-xl text-xs font-bold border transition cursor-pointer">中文</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+          <div class="space-y-4">
+            <div>
+              <label for="reminder-patient-select" class="block text-xs font-bold text-slate-700 mb-1.5">
+                Select Patient Appointment
+              </label>
+              <select
+                id="reminder-patient-select"
+                onchange="handleReminderPatientChange(this.value)"
+                class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              ></select>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1.5">Message Type</label>
+              <div class="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  id="mode-btn-reminder"
+                  onclick="setReminderMode('reminder')"
+                  class="px-3 py-2 rounded-xl text-xs font-bold border transition cursor-pointer"
+                >
+                  Appointment Reminder
+                </button>
+                <button
+                  type="button"
+                  id="mode-btn-reschedule"
+                  onclick="setReminderMode('reschedule')"
+                  class="px-3 py-2 rounded-xl text-xs font-bold border transition cursor-pointer"
+                >
+                  Doctor Leave / Reschedule
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="lg:col-span-2 space-y-3">
+            <label for="whatsapp-message-preview" class="block text-xs font-bold text-slate-700">
+              Message Preview (Editable before sending)
+            </label>
+            <textarea
+              id="whatsapp-message-preview"
+              rows="6"
+              class="w-full rounded-xl border border-slate-300 p-3.5 text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-emerald-500"
+            ></textarea>
+            <div class="flex flex-wrap items-center justify-end gap-2">
+              <button
+                type="button"
+                onclick="copyWhatsAppMessage()"
+                class="px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-bold transition cursor-pointer"
+              >
+                Copy Message
+              </button>
+              <button
+                type="button"
+                onclick="openWhatsAppForSelected()"
+                class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-2xs transition cursor-pointer"
+              >
+                Open in WhatsApp
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- VIEW 4: DOCTOR LEAVE / UNAVAILABLE DATES TABLE                        -->
+    <!-- ===================================================================== -->
+    <section id="tab-schedule" class="tab-panel hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Block Date Form -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-xs p-6 space-y-4">
+          <div>
+            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-100 text-rose-800 mb-1">
+              Doctor Leave Control
+            </span>
+            <h2 class="text-lg font-bold text-slate-900">Mark Doctor Not Available</h2>
+            <p class="text-xs text-slate-500 mt-0.5">
+              Blocked dates immediately disable slot booking on both the Staff and Public forms.
+            </p>
+          </div>
+
+          <form onsubmit="handleAddBlockedDate(event)" class="space-y-4">
+            <div>
+              <label for="block-date-input" class="block text-xs font-bold text-slate-700 mb-1.5">
+                Date <span class="text-maternal-600">*</span>
+              </label>
+              <input
+                type="date"
+                id="block-date-input"
+                required
+                class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500"
+              />
+            </div>
+
+            <div>
+              <label for="block-reason-input" class="block text-xs font-bold text-slate-700 mb-1.5">
+                Reason <span class="text-maternal-600">*</span>
+              </label>
+              <input
+                type="text"
+                id="block-reason-input"
+                required
+                value="Doctor not available"
+                placeholder="e.g., Doctor not available"
+                class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500"
+              />
+              <div class="flex flex-wrap gap-1.5 mt-2">
+                <button type="button" onclick="setBlockReasonPreset('Doctor not available')" class="px-2.5 py-1 rounded-lg bg-rose-100 hover:bg-rose-200 text-[11px] font-bold text-rose-800 cursor-pointer">Doctor not available</button>
+                <button type="button" onclick="setBlockReasonPreset('Annual Leave')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-[11px] font-medium text-slate-700 cursor-pointer">Annual Leave</button>
+                <button type="button" onclick="setBlockReasonPreset('Medical Conference')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-[11px] font-medium text-slate-700 cursor-pointer">Medical Conference</button>
+                <button type="button" onclick="setBlockReasonPreset('Sarawak Public Holiday')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-[11px] font-medium text-slate-700 cursor-pointer">Sarawak Public Holiday</button>
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              class="w-full py-2.5 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-2xs transition cursor-pointer"
+            >
+              Block Date
+            </button>
+          </form>
+        </div>
+
+        <!-- Blocked Dates Table -->
+        <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 shadow-xs p-6 space-y-4">
+          <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+            <div>
+              <h3 class="text-lg font-bold text-slate-900">Blocked / Doctor Unavailable Dates</h3>
+              <p class="text-xs text-slate-500">Remove a blocked date to re-open its 15-minute slots.</p>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto rounded-xl border border-slate-200">
+            <table class="min-w-full divide-y divide-slate-200 text-left text-xs sm:text-sm">
+              <thead class="bg-slate-50 text-slate-600 font-bold">
+                <tr>
+                  <th class="px-4 py-3">Date</th>
+                  <th class="px-4 py-3">Reason</th>
+                  <th class="px-4 py-3 text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody id="blocked-dates-table-body" class="divide-y divide-slate-100 bg-white"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- VIEW 5: STAFF PIN & WORKFLOW GUIDE                                    -->
+    <!-- ===================================================================== -->
+    <section id="tab-guide" class="tab-panel hidden space-y-6">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-xs p-6 sm:p-8">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 border-b border-slate-100">
+          <div>
+            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800 mb-1">
+              Staff Access Control
+            </span>
+            <h2 class="text-lg sm:text-xl font-bold text-slate-900">Doctor / Nurse Portal PIN Settings</h2>
+            <p class="text-xs sm:text-sm text-slate-500 mt-0.5">
+              Visitors default to the <strong>Public Patient Booking Form</strong>. Staff must enter the PIN to view patient tables, register patients, or manage leave dates.
+            </p>
+          </div>
+          <button
+            type="button"
+            onclick="lockStaffMode()"
+            class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold transition cursor-pointer self-start sm:self-auto"
+          >
+            Lock Staff Portal Now
+          </button>
+        </div>
+
+        <form onsubmit="handleChangeStaffPin(event)" class="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-4 items-end max-w-2xl">
+          <div>
+            <label for="new-staff-pin" class="block text-xs font-bold text-slate-700 mb-1">New Staff PIN (4–8 digits)</label>
+            <input
+              type="password"
+              id="new-staff-pin"
+              required
+              minlength="4"
+              maxlength="8"
+              inputmode="numeric"
+              placeholder="e.g., 1234"
+              class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-mono focus:ring-2 focus:ring-amber-500"
+            />
+          </div>
+          <div>
+            <label for="confirm-staff-pin" class="block text-xs font-bold text-slate-700 mb-1">Confirm New PIN</label>
+            <input
+              type="password"
+              id="confirm-staff-pin"
+              required
+              minlength="4"
+              maxlength="8"
+              inputmode="numeric"
+              placeholder="Re-enter PIN"
+              class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-mono focus:ring-2 focus:ring-amber-500"
+            />
+          </div>
+          <div>
+            <button
+              type="submit"
+              class="w-full px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold transition cursor-pointer"
+            >
+              Update Staff PIN
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-xs p-6 sm:p-8 space-y-4">
+        <h3 class="text-base sm:text-lg font-bold text-slate-900">How Klinik Harmoni Miri Antenatal Booking Works</h3>
+        <ul class="space-y-2.5 text-xs sm:text-sm text-slate-600 list-disc pl-5">
+          <li><strong>Clinic Schedule:</strong> Antenatal appointments run every <strong>Tuesday</strong> and <strong>Thursday</strong> from <strong>9:00 AM to 12:00 PM</strong> in 12 slots of 15 minutes each.</li>
+          <li><strong>Conflict Prevention:</strong> Once a time slot is booked on a date, it becomes unavailable so double-booking is prevented automatically.</li>
+          <li><strong>Doctor Leave / Unavailable Dates:</strong> Blocking a date in the <em>Doctor Leave Table</em> prevents new bookings on that date and helps staff send reschedule WhatsApp notices.</li>
+          <li><strong>Local Storage &amp; Backups:</strong> Records are saved automatically in browser storage on this device, and staff can export CSV/JSON backups anytime.</li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="no-print bg-white border-t border-slate-200 mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+      <div>Klinik Harmoni Miri &bull; Antenatal Appointment System</div>
+      <div>&copy; <span id="footer-year">2026</span> Klinik Harmoni Miri, Sarawak</div>
+    </div>
+  </footer>
+
+  <!-- Doctor / Nurse Login Modal -->
+  <div id="staff-login-modal" class="no-print hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-2xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-md w-full p-6 space-y-4">
+      <div class="flex items-start justify-between gap-2 pb-3 border-b border-slate-100">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-slate-900 text-white flex items-center justify-center shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+            </svg>
+          </div>
+          <div>
+            <h3 class="text-base sm:text-lg font-bold text-slate-900">Doctor / Nurse Staff Login</h3>
+            <p class="text-xs text-slate-500">Klinik Harmoni Miri — Restricted Clinical Records</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeStaffLoginModal()" class="text-slate-400 hover:text-slate-700 text-xl font-bold px-2 cursor-pointer">&times;</button>
+      </div>
+
+      <form onsubmit="handleStaffLogin(event)" class="space-y-4">
+        <div>
+          <label for="staff-pin-input" class="block text-xs font-bold text-slate-700 mb-1.5">
+            Enter Clinic Staff PIN <span class="text-maternal-600">*</span>
+          </label>
+          <input
+            type="password"
+            id="staff-pin-input"
+            required
+            inputmode="numeric"
+            maxlength="8"
+            placeholder="••••"
+            class="w-full rounded-xl border border-slate-300 px-4 py-3 text-center text-lg font-mono tracking-widest focus:outline-none focus:ring-2 focus:ring-teal-500"
+          />
+          <p id="staff-login-error" class="hidden text-xs font-semibold text-rose-600 mt-1.5">
+            Incorrect PIN. Please try again.
+          </p>
+        </div>
+
+        <div class="rounded-xl bg-slate-50 border border-slate-200 p-3 text-xs text-slate-600">
+          <strong>Clinic Staff Hint:</strong> Default PIN is <code class="px-1.5 py-0.5 rounded bg-slate-200 font-mono font-bold text-slate-900">1234</code> (can be changed inside <em>Setup &amp; Staff PIN</em>).
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-1">
+          <button
+            type="button"
+            onclick="closeStaffLoginModal()"
+            class="px-4 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            class="px-5 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold shadow-2xs cursor-pointer"
+          >
+            Unlock Staff Portal
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Quick Reschedule Modal -->
+  <div id="reschedule-modal" class="no-print hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-2xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-lg w-full p-6 space-y-4">
+      <div class="flex items-start justify-between gap-2 pb-3 border-b border-slate-100">
+        <div>
+          <h3 class="text-base sm:text-lg font-bold text-slate-900">Reschedule Antenatal Appointment</h3>
+          <p id="reschedule-patient-subtitle" class="text-xs text-slate-500 mt-0.5"></p>
+        </div>
+        <button type="button" onclick="closeRescheduleModal()" class="text-slate-400 hover:text-slate-700 text-xl font-bold px-2 cursor-pointer">&times;</button>
+      </div>
+
+      <form onsubmit="handleRescheduleSubmit(event)" class="space-y-4">
+        <input type="hidden" id="reschedule-appt-id" />
+        <div>
+          <label for="reschedule-date-input" class="block text-xs font-bold text-slate-700 mb-1.5">
+            New Date (Tuesday or Thursday) <span class="text-maternal-600">*</span>
+          </label>
+          <input
+            type="date"
+            id="reschedule-date-input"
+            required
+            onchange="renderRescheduleSlots()"
+            class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          />
+          <p id="reschedule-date-status" class="text-xs font-semibold mt-1"></p>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label class="block text-xs font-bold text-slate-700">New 15-Minute Slot <span class="text-maternal-600">*</span></label>
+            <span id="reschedule-slot-label" class="text-xs font-bold text-indigo-700">None selected</span>
+          </div>
+          <input type="hidden" id="reschedule-slot-input" required />
+          <div id="reschedule-slots-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-2"></div>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button
+            type="button"
+            onclick="closeRescheduleModal()"
+            class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-2xs cursor-pointer"
+          >
+            Save New Slot
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- APPLICATION LOGIC                                                     -->
+  <!-- ===================================================================== -->
+  <script>
+    const STORAGE_KEY = 'klinik_harmoni_miri_antenatal_v1';
+    const DEFAULT_STAFF_PIN = '1234';
+
+    // 15-minute slots every Tuesday and Thursday from 09:00 AM to 12:00 PM
+    const TIME_SLOTS = [
+      '09:00 AM', '09:15 AM', '09:30 AM', '09:45 AM',
+      '10:00 AM', '10:15 AM', '10:30 AM', '10:45 AM',
+      '11:00 AM', '11:15 AM', '11:30 AM', '11:45 AM'
+    ];
+
+    let state = {
+      isStaffAuthenticated: false,
+      staffPin: DEFAULT_STAFF_PIN,
+      activeTab: 'self-booking',
+      selectedPatientId: null,
+      reminderLang: 'en',
+      reminderMode: 'reminder',
+      apptFilter: 'all',
+      appointments: [],
+      blockedDates: []
+    };
+
+    /**
+     * Format a local Date object to YYYY-MM-DD without UTC timezone shift.
+     */
+    function toISODateLocal(dateObj) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const d = String(dateObj.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    /**
+     * Parse YYYY-MM-DD into a local Date at noon to avoid DST/timezone edge issues.
+     */
+    function parseISODateLocal(isoStr) {
+      if (!isoStr || typeof isoStr !== 'string') return null;
+      const parts = isoStr.split('-').map(Number);
+      if (parts.length !== 3 || parts.some(isNaN)) return null;
+      return new Date(parts[0], parts[1] - 1, parts[2], 12, 0, 0);
+    }
+
+    /**
+     * Check whether an ISO date falls on Tuesday (2) or Thursday (4).
+     */
+    function isClinicDay(isoDateStr) {
+      const dt = parseISODateLocal(isoDateStr);
+      if (!dt) return false;
+      const day = dt.getDay();
+      return day === 2 || day === 4;
+    }
+
+    /**
+     * Return the next N upcoming Tuesday/Thursday clinic dates starting from today.
+     */
+    function getUpcomingClinicDates(count = 5) {
+      const results = [];
+      const cursor = new Date();
+      cursor.setHours(12, 0, 0, 0);
+      let safety = 0;
+      while (results.length < count && safety < 120) {
+        const day = cursor.getDay();
+        if (day === 2 || day === 4) {
+          results.push(toISODateLocal(cursor));
+        }
+        cursor.setDate(cursor.getDate() + 1);
+        safety++;
+      }
+      return results;
+    }
+
+    /**
+     * Find the first upcoming clinic date that is not blocked.
+     */
+    function getFirstAvailableClinicDate() {
+      const candidates = getUpcomingClinicDates(10);
+      for (const d of candidates) {
+        if (!getBlockedInfo(d)) return d;
+      }
+      return candidates[0] || toISODateLocal(new Date());
+    }
+
+    /**
+     * Format YYYY-MM-DD into readable date e.g. "Tue, 1 Dec 2026".
+     */
+    function formatDisplayDate(isoDateStr) {
+      const dt = parseISODateLocal(isoDateStr);
+      if (!dt) return isoDateStr || '-';
+      return dt.toLocaleDateString('en-MY', {
+        weekday: 'short',
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric'
+      });
+    }
+
+    /**
+     * Escape HTML special characters safely.
+     */
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    /**
+     * Normalize Malaysian or international phone numbers into wa.me digits format.
+     */
+    function normalizeWhatsAppPhone(rawPhone) {
+      let digits = String(rawPhone || '').replace(/\D/g, '');
+      if (!digits) return '';
+      if (digits.startsWith('00')) digits = digits.slice(2);
+      if (digits.startsWith('0')) digits = '60' + digits.slice(1);
+      return digits;
+    }
+
+    /**
+     * Calculate EDD (LMP + 280 days) and current gestational age in weeks + days.
+     */
+    function calculateEDDFromInput(lmpId, eddId, gaPreviewId) {
+      const lmpVal = document.getElementById(lmpId)?.value;
+      const eddInput = document.getElementById(eddId);
+      const gaEl = document.getElementById(gaPreviewId);
+      const lmpDate = parseISODateLocal(lmpVal);
+
+      if (!lmpDate) {
+        if (gaEl) gaEl.textContent = '';
+        return;
+      }
+
+      const eddDate = new Date(lmpDate.getTime());
+      eddDate.setDate(eddDate.getDate() + 280);
+      if (eddInput) {
+        eddInput.value = toISODateLocal(eddDate);
+      }
+
+      const now = new Date();
+      now.setHours(12, 0, 0, 0);
+      const diffDays = Math.floor((now.getTime() - lmpDate.getTime()) / (1000 * 60 * 60 * 24));
+      if (gaEl) {
+        if (diffDays >= 0 && diffDays <= 300) {
+          const wks = Math.floor(diffDays / 7);
+          const rem = diffDays % 7;
+          gaEl.textContent = `GA: ${wks}w ${rem}d`;
+        } else {
+          gaEl.textContent = '';
+        }
+      }
+    }
+
+    /**
+     * Compute gestational age string from LMP if present.
+     */
+    function formatGestationalAge(lmpStr) {
+      const lmpDate = parseISODateLocal(lmpStr);
+      if (!lmpDate) return '';
+      const now = new Date();
+      now.setHours(12, 0, 0, 0);
+      const diffDays = Math.floor((now.getTime() - lmpDate.getTime()) / (1000 * 60 * 60 * 24));
+      if (diffDays < 0 || diffDays > 300) return '';
+      return `${Math.floor(diffDays / 7)}w ${diffDays % 7}d`;
+    }
+
+    /**
+     * Seed initial sample appointments and doctor unavailable date.
+     */
+    function createInitialData() {
+      const upcoming = getUpcomingClinicDates(5);
+      const d1 = upcoming[0] || toISODateLocal(new Date());
+      const d2 = upcoming[1] || d1;
+      const blockedDate = upcoming[3] || d2;
+
+      return {
+        blockedDates: [
+          {
+            id: 'blk-1',
+            date: blockedDate,
+            reason: 'Doctor not available'
+          }
+        ],
+        appointments: [
+          {
+            id: 'apt-1001',
+            name: 'Dayang Nurul Huda',
+            ic: '960412-13-5428',
+            phone: '019-882 3410',
+            bookRecord: 'KKM-MRI-2026-0142',
+            lmp: '2026-04-20',
+            edd: '2027-01-25',
+            gravida: 'G2P1',
+            visitType: 'Routine Antenatal Checkup',
+            risk: 'Low Risk',
+            date: d1,
+            slot: '09:00 AM',
+            status: 'Confirmed',
+            notes: 'Bring Pink Book',
+            source: 'Staff'
+          },
+          {
+            id: 'apt-1002',
+            name: 'Mellisa Anak Jarop',
+            ic: '980823-13-5194',
+            phone: '013-845 9912',
+            bookRecord: 'KKM-MRI-2026-0159',
+            lmp: '2026-05-10',
+            edd: '2027-02-14',
+            gravida: 'G1P0',
+            visitType: 'Detailed Scan / Growth Scan',
+            risk: 'Low Risk',
+            date: d1,
+            slot: '09:30 AM',
+            status: 'Confirmed',
+            notes: 'First pregnancy scan',
+            source: 'Public Form'
+          },
+          {
+            id: 'apt-1003',
+            name: 'Wong Mei Ling',
+            ic: '941105-13-6240',
+            phone: '016-870 2231',
+            bookRecord: 'KKM-MRI-2026-0118',
+            lmp: '2026-03-15',
+            edd: '2026-12-20',
+            gravida: 'G3P2',
+            visitType: 'GDM / Blood Pressure Review',
+            risk: 'Moderate Risk',
+            date: d2,
+            slot: '10:00 AM',
+            status: 'Confirmed',
+            notes: 'Bring BSP glucose chart',
+            source: 'Staff'
+          }
+        ]
+      };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed.staffPin) state.staffPin = String(parsed.staffPin);
+          if (Array.isArray(parsed.appointments) && parsed.appointments.length > 0) {
+            state.appointments = parsed.appointments;
+            state.blockedDates = Array.isArray(parsed.blockedDates) ? parsed.blockedDates : [];
+            state.selectedPatientId = parsed.selectedPatientId || parsed.appointments[0].id;
+            state.reminderLang = parsed.reminderLang || 'en';
+            state.reminderMode = parsed.reminderMode || 'reminder';
+            return;
+          }
+        }
+      } catch (err) {
+        console.error('Error loading state:', err);
+      }
+
+      const initial = createInitialData();
+      state.appointments = initial.appointments;
+      state.blockedDates = initial.blockedDates;
+      state.selectedPatientId = state.appointments[0].id;
+      saveState();
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          staffPin: state.staffPin,
+          appointments: state.appointments,
+          blockedDates: state.blockedDates,
+          selectedPatientId: state.selectedPatientId,
+          reminderLang: state.reminderLang,
+          reminderMode: state.reminderMode
+        }));
+      } catch (err) {
+        console.error('Error saving state:', err);
+      }
+      updateNavCounters();
+    }
+
+    function resetDemoData() {
+      if (!state.isStaffAuthenticated) return;
+      const initial = createInitialData();
+      state.appointments = initial.appointments;
+      state.blockedDates = initial.blockedDates;
+      state.selectedPatientId = state.appointments[0]?.id || null;
+      saveState();
+      refreshAllViews();
+      showToast('Demo data restored.', 'info');
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+
+      const styles = {
+        success: 'bg-emerald-900 text-white border-emerald-700',
+        error: 'bg-rose-900 text-white border-rose-700',
+        info: 'bg-slate-900 text-white border-slate-700'
+      };
+
+      const toast = document.createElement('div');
+      toast.className = `pointer-events-auto border rounded-xl px-4 py-3 text-xs sm:text-sm font-semibold shadow-lg transition-all ${styles[type] || styles.info}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(6px)';
+        setTimeout(() => toast.remove(), 220);
+      }, 3200);
+    }
+
+    function getBlockedInfo(dateStr) {
+      return state.blockedDates.find(b => b.date === dateStr) || null;
+    }
+
+    function isSlotBooked(dateStr, slotStr, ignoreApptId = null) {
+      return state.appointments.some(
+        a => a.date === dateStr &&
+             a.slot === slotStr &&
+             a.status !== 'Cancelled' &&
+             a.id !== ignoreApptId
+      );
+    }
+
+    function updateNavCounters() {
+      const totalEl = document.getElementById('nav-count-appointments');
+      const blockedEl = document.getElementById('nav-count-blocked');
+      const headerBlockedEl = document.getElementById('header-blocked-count');
+
+      if (totalEl) totalEl.textContent = String(state.appointments.length);
+      if (blockedEl) blockedEl.textContent = String(state.blockedDates.length);
+      if (headerBlockedEl) headerBlockedEl.textContent = String(state.blockedDates.length);
+
+      const statTotal = document.getElementById('stat-total-appts');
+      const statConf = document.getElementById('stat-confirmed-appts');
+      const statAtt = document.getElementById('stat-attended-appts');
+      const statBlk = document.getElementById('stat-blocked-dates');
+
+      if (statTotal) statTotal.textContent = String(state.appointments.length);
+      if (statConf) statConf.textContent = String(state.appointments.filter(a => a.status === 'Confirmed').length);
+      if (statAtt) statAtt.textContent = String(state.appointments.filter(a => a.status === 'Attended').length);
+      if (statBlk) statBlk.textContent = String(state.blockedDates.length);
+    }
+
+    /**
+     * Role-Based Access Control (Public Patient Mode vs. Doctor / Nurse Staff Mode)
+     */
+    function applyAccessControlUI() {
+      const isStaff = Boolean(state.isStaffAuthenticated);
+      const modeBadge = document.getElementById('header-mode-badge');
+      const blockedPillWrap = document.getElementById('staff-blocked-pill-wrap');
+      const publicControls = document.getElementById('public-header-controls');
+      const staffControls = document.getElementById('staff-header-controls');
+      const staffNav = document.getElementById('staff-nav-bar');
+
+      if (isStaff) {
+        if (modeBadge) {
+          modeBadge.textContent = 'Doctor / Nurse Portal';
+          modeBadge.className = 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-teal-100 text-teal-800';
+        }
+        if (blockedPillWrap) blockedPillWrap.classList.remove('hidden');
+        if (publicControls) publicControls.classList.add('hidden');
+        if (staffControls) staffControls.classList.remove('hidden');
+        if (staffNav) staffNav.classList.remove('hidden');
+      } else {
+        if (modeBadge) {
+          modeBadge.textContent = 'Public Patient Booking';
+          modeBadge.className = 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-sky-100 text-sky-800';
+        }
+        if (blockedPillWrap) blockedPillWrap.classList.add('hidden');
+        if (publicControls) publicControls.classList.remove('hidden');
+        if (staffControls) staffControls.classList.add('hidden');
+        if (staffNav) staffNav.classList.add('hidden');
+      }
+    }
+
+    function openStaffLoginModal() {
+      const modal = document.getElementById('staff-login-modal');
+      const input = document.getElementById('staff-pin-input');
+      const errEl = document.getElementById('staff-login-error');
+      if (errEl) errEl.classList.add('hidden');
+      if (input) input.value = '';
+      if (modal) modal.classList.remove('hidden');
+      setTimeout(() => input?.focus(), 50);
+    }
+
+    function closeStaffLoginModal() {
+      const modal = document.getElementById('staff-login-modal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    function handleStaffLogin(event) {
+      event.preventDefault();
+      const input = document.getElementById('staff-pin-input');
+      const errEl = document.getElementById('staff-login-error');
+      const entered = (input?.value || '').trim();
+
+      if (entered === state.staffPin) {
+        state.isStaffAuthenticated = true;
+        closeStaffLoginModal();
+        applyAccessControlUI();
+        switchTab('appointments');
+        showToast('Doctor / Nurse Staff Portal unlocked.', 'success');
+      } else {
+        if (errEl) errEl.classList.remove('hidden');
+        if (input) {
+          input.value = '';
+          input.focus();
+        }
+      }
+    }
+
+    function lockStaffMode() {
+      state.isStaffAuthenticated = false;
+      applyAccessControlUI();
+      switchTab('self-booking');
+      showToast('Switched to Public Patient Booking View. Staff records locked.', 'info');
+    }
+
+    function handleChangeStaffPin(event) {
+      event.preventDefault();
+      if (!state.isStaffAuthenticated) return;
+      const newPin = document.getElementById('new-staff-pin').value.trim();
+      const confirmPin = document.getElementById('confirm-staff-pin').value.trim();
+
+      if (!/^\d{4,8}$/.test(newPin)) {
+        showToast('PIN must be 4 to 8 digits.', 'error');
+        return;
+      }
+      if (newPin !== confirmPin) {
+        showToast('PIN confirmation does not match.', 'error');
+        return;
+      }
+
+      state.staffPin = newPin;
+      saveState();
+      document.getElementById('new-staff-pin').value = '';
+      document.getElementById('confirm-staff-pin').value = '';
+      showToast('Doctor / Nurse Staff PIN updated successfully.', 'success');
+    }
+
+    /**
+     * Switch active view tab and highlight navigation card.
+     */
+    function switchTab(tabName) {
+      if (!state.isStaffAuthenticated && tabName !== 'self-booking') {
+        tabName = 'self-booking';
+      }
+
+      state.activeTab = tabName;
+
+      document.querySelectorAll('.tab-panel').forEach(panel => {
+        panel.classList.add('hidden');
+      });
+      const activePanel = document.getElementById(`tab-${tabName}`);
+      if (activePanel) activePanel.classList.remove('hidden');
+
+      document.querySelectorAll('.nav-card-btn').forEach(btn => {
+        const isCurrent = btn.getAttribute('data-tab') === tabName;
+        btn.className = isCurrent
+          ? 'nav-card-btn group text-left p-3.5 rounded-2xl border-2 border-slate-900 bg-slate-900/5 shadow-2xs transition-all flex items-center justify-between gap-2 cursor-pointer'
+          : 'nav-card-btn group text-left p-3.5 rounded-2xl border-2 border-slate-200 bg-white hover:border-slate-300 transition-all flex items-center justify-between gap-2 cursor-pointer';
+      });
+
+      if (tabName === 'appointments') {
+        renderAppointmentsTable();
+        populateReminderPatientSelect();
+        updateWhatsAppPreview();
+      } else if (tabName === 'schedule') {
+        renderBlockedDatesTable();
+      } else if (tabName === 'registration') {
+        handleApptDateChange('staff');
+      } else if (tabName === 'self-booking') {
+        handleApptDateChange('gf');
+      }
+    }
+
+    /**
+     * Render 15-minute slots for a given prefix ('staff' or 'gf').
+     */
+    function handleApptDateChange(prefix) {
+      const dateInput = document.getElementById(`${prefix}-appt-date`);
+      const slotsGrid = document.getElementById(`${prefix}-slots-grid`);
+      const slotHidden = document.getElementById(`${prefix}-appt-slot`);
+      const slotLabel = document.getElementById(`${prefix}-selected-slot-label`);
+      const feedback = document.getElementById(`${prefix}-date-status`);
+
+      if (!dateInput || !slotsGrid || !slotHidden || !feedback) return;
+
+      const selectedDate = dateInput.value;
+      slotHidden.value = '';
+      if (slotLabel) slotLabel.textContent = 'None selected';
+
+      if (!selectedDate) {
+        feedback.textContent = 'Select a date';
+        feedback.className = 'text-xs font-semibold text-slate-500';
+        slotsGrid.innerHTML = '';
+        return;
+      }
+
+      if (!isClinicDay(selectedDate)) {
+        feedback.textContent = 'Not a Tuesday or Thursday clinic day';
+        feedback.className = 'text-xs font-bold text-amber-700';
+        slotsGrid.innerHTML = `
+          <div class="col-span-full bg-amber-50 border border-amber-200 rounded-xl p-4 text-xs sm:text-sm text-amber-900">
+            <strong>Antenatal hours are Tuesday &amp; Thursday (9:00 AM – 12:00 PM).</strong>
+            <button type="button" onclick="jumpToNextClinicDate('${prefix}')" class="ml-2 underline font-bold text-amber-800 hover:text-amber-950 cursor-pointer">
+              Jump to next clinic date
+            </button>
+          </div>
+        `;
+        return;
+      }
+
+      const blockedInfo = getBlockedInfo(selectedDate);
+      if (blockedInfo) {
+        feedback.textContent = `Doctor not available (${blockedInfo.reason})`;
+        feedback.className = 'text-xs font-bold text-rose-700';
+        slotsGrid.innerHTML = `
+          <div class="col-span-full bg-rose-50 border border-rose-200 rounded-xl p-4 text-xs sm:text-sm text-rose-800">
+            <strong>Doctor not available on ${formatDisplayDate(selectedDate)}</strong>${
+              blockedInfo.reason && blockedInfo.reason.toLowerCase() !== 'doctor not available'
+                ? ` — ${escapeHtml(blockedInfo.reason)}`
+                : ''
+            }. Please select another Tuesday or Thursday.
+          </div>
+        `;
+        return;
+      }
+
+      const bookedCount = TIME_SLOTS.filter(s => isSlotBooked(selectedDate, s)).length;
+      const openCount = TIME_SLOTS.length - bookedCount;
+      feedback.textContent = `${formatDisplayDate(selectedDate)} • ${openCount} of ${TIME_SLOTS.length} slots open`;
+      feedback.className = 'text-xs font-bold text-emerald-700';
+
+      slotsGrid.innerHTML = TIME_SLOTS.map(slot => {
+        const taken = isSlotBooked(selectedDate, slot);
+        if (taken) {
+          return `
+            <button
+              type="button"
+              disabled
+              class="py-2.5 px-2 rounded-xl border border-slate-200 bg-slate-100 text-slate-400 text-xs font-semibold cursor-not-allowed flex flex-col items-center"
+            >
+              <span>${slot}</span>
+              <span class="text-[10px] font-bold uppercase text-rose-500">Booked</span>
+            </button>
+          `;
+        }
+        return `
+          <button
+            type="button"
+            data-slot="${slot}"
+            onclick="selectSlot('${prefix}', '${slot}')"
+            class="slot-btn-${prefix} py-2.5 px-2 rounded-xl border border-slate-300 bg-white hover:border-teal-500 hover:bg-teal-50 text-slate-800 text-xs font-bold transition cursor-pointer flex flex-col items-center"
+          >
+            <span>${slot}</span>
+            <span class="text-[10px] font-semibold text-emerald-600">Available</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function jumpToNextClinicDate(prefix) {
+      const dateInput = document.getElementById(`${prefix}-appt-date`);
+      if (!dateInput) return;
+      dateInput.value = getFirstAvailableClinicDate();
+      handleApptDateChange(prefix);
+    }
+
+    function selectSlot(prefix, slot) {
+      const slotHidden = document.getElementById(`${prefix}-appt-slot`);
+      const slotLabel = document.getElementById(`${prefix}-selected-slot-label`);
+      if (slotHidden) slotHidden.value = slot;
+      if (slotLabel) slotLabel.textContent = slot;
+
+      document.querySelectorAll(`.slot-btn-${prefix}`).forEach(btn => {
+        const active = btn.getAttribute('data-slot') === slot;
+        btn.className = active
+          ? 'slot-btn-' + prefix + ' py-2.5 px-2 rounded-xl border-2 border-teal-600 bg-teal-600 text-white text-xs font-bold shadow-2xs transition cursor-pointer flex flex-col items-center'
+          : 'slot-btn-' + prefix + ' py-2.5 px-2 rounded-xl border border-slate-300 bg-white hover:border-teal-500 hover:bg-teal-50 text-slate-800 text-xs font-bold transition cursor-pointer flex flex-col items-center';
+      });
+    }
+
+    function handleStaffBookingSubmit(event) {
+      event.preventDefault();
+      if (!state.isStaffAuthenticated) return;
+
+      const name = document.getElementById('staff-name').value.trim();
+      const ic = document.getElementById('staff-ic').value.trim();
+      const phone = document.getElementById('staff-phone').value.trim();
+      const bookRecord = document.getElementById('staff-book-record').value.trim();
+      const lmp = document.getElementById('staff-lmp').value;
+      const edd = document.getElementById('staff-edd').value;
+      const gravida = document.getElementById('staff-gravida').value.trim();
+      const visitType = document.getElementById('staff-visit-type').value;
+      const risk = document.getElementById('staff-risk').value;
+      const date = document.getElementById('staff-appt-date').value;
+      const slot = document.getElementById('staff-appt-slot').value;
+      const notes = document.getElementById('staff-notes').value.trim();
+
+      if (!isClinicDay(date)) {
+        showToast('Please choose a Tuesday or Thursday clinic date.', 'error');
+        return;
+      }
+      if (getBlockedInfo(date)) {
+        showToast('Doctor is not available on that date.', 'error');
+        return;
+      }
+      if (!slot || isSlotBooked(date, slot)) {
+        showToast('Please select an available 15-minute slot.', 'error');
+        return;
+      }
+
+      const newAppt = {
+        id: 'apt-' + Date.now(),
+        name,
+        ic,
+        phone,
+        bookRecord,
+        lmp,
+        edd,
+        gravida,
+        visitType,
+        risk,
+        date,
+        slot,
+        status: 'Confirmed',
+        notes,
+        source: 'Staff'
+      };
+
+      state.appointments.unshift(newAppt);
+      state.selectedPatientId = newAppt.id;
+      saveState();
+
+      document.getElementById('staff-booking-form').reset();
+      document.getElementById('staff-ga-preview').textContent = '';
+      document.getElementById('staff-appt-date').value = getFirstAvailableClinicDate();
+      handleApptDateChange('staff');
+
+      showToast(`Booked ${name} on ${formatDisplayDate(date)} at ${slot}.`, 'success');
+      switchTab('appointments');
+    }
+
+    function handlePublicBookingSubmit(event) {
+      event.preventDefault();
+
+      const name = document.getElementById('gf-name').value.trim();
+      const ic = document.getElementById('gf-ic').value.trim();
+      const phone = document.getElementById('gf-phone').value.trim();
+      const visitType = document.getElementById('gf-visit-type').value;
+      const lmp = document.getElementById('gf-lmp').value;
+      const edd = document.getElementById('gf-edd').value;
+      const date = document.getElementById('gf-appt-date').value;
+      const slot = document.getElementById('gf-appt-slot').value;
+      const notes = document.getElementById('gf-notes').value.trim();
+
+      if (!isClinicDay(date)) {
+        showToast('Please select a Tuesday or Thursday date.', 'error');
+        return;
+      }
+      if (getBlockedInfo(date)) {
+        showToast('Doctor is not available on that selected date.', 'error');
+        return;
+      }
+      if (!slot || isSlotBooked(date, slot)) {
+        showToast('Please select an open 15-minute time slot.', 'error');
+        return;
+      }
+
+      const newAppt = {
+        id: 'apt-' + Date.now(),
+        name,
+        ic,
+        phone,
+        bookRecord: '',
+        lmp,
+        edd,
+        gravida: '',
+        visitType,
+        risk: 'Low Risk',
+        date,
+        slot,
+        status: 'Confirmed',
+        notes,
+        source: 'Public Form'
+      };
+
+      state.appointments.unshift(newAppt);
+      state.selectedPatientId = newAppt.id;
+      saveState();
+
+      const waDigits = normalizeWhatsAppPhone(phone);
+      const reminderText = `Hello ${name}, your antenatal appointment at Klinik Harmoni Miri is confirmed for ${formatDisplayDate(date)} at ${slot} (${visitType}). Please bring your Pink Book and IC.`;
+      const waUrl = waDigits
+        ? `https://wa.me/${waDigits}?text=${encodeURIComponent(reminderText)}`
+        : `https://wa.me/?text=${encodeURIComponent(reminderText)}`;
+
+      const confirmCard = document.getElementById('gf-confirmation-card');
+      confirmCard.classList.remove('hidden');
+      confirmCard.innerHTML = `
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-emerald-200 text-emerald-950 mb-1">
+              Appointment Request Confirmed
+            </span>
+            <h3 class="text-base sm:text-lg font-extrabold text-emerald-950">${escapeHtml(name)}</h3>
+            <p class="text-xs sm:text-sm text-emerald-900 mt-1">
+              <strong>Date:</strong> ${escapeHtml(formatDisplayDate(date))} &bull; <strong>Time:</strong> ${escapeHtml(slot)} &bull; <strong>Visit:</strong> ${escapeHtml(visitType)}
+            </p>
+          </div>
+        </div>
+        <div class="flex flex-wrap gap-2 pt-1">
+          <a href="${waUrl}" target="_blank" rel="noopener noreferrer" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition">
+            Save Reminder to My WhatsApp
+          </a>
+          <button type="button" onclick="document.getElementById('gf-confirmation-card').classList.add('hidden')" class="px-4 py-2 rounded-xl bg-white border border-emerald-300 text-emerald-900 text-xs font-bold hover:bg-emerald-100 transition cursor-pointer">
+            Book Another Appointment
+          </button>
+        </div>
+      `;
+
+      document.getElementById('google-form-style-booking').reset();
+      document.getElementById('gf-ga-preview').textContent = '';
+      document.getElementById('gf-appt-date').value = getFirstAvailableClinicDate();
+      handleApptDateChange('gf');
+      confirmCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      showToast('Appointment booked!', 'success');
+    }
+
+    /**
+     * Appointments Table & Filtering
+     */
+    function setApptFilter(filterVal) {
+      state.apptFilter = filterVal;
+      document.querySelectorAll('.appt-filter-btn').forEach(btn => {
+        const active = btn.getAttribute('data-filter') === filterVal;
+        btn.className = active
+          ? 'appt-filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-indigo-600 text-white transition cursor-pointer'
+          : 'appt-filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition cursor-pointer';
+      });
+      renderAppointmentsTable();
+    }
+
+    function clearAppointmentFilters() {
+      const searchEl = document.getElementById('appt-search-input');
+      const dateEl = document.getElementById('appt-date-filter');
+      if (searchEl) searchEl.value = '';
+      if (dateEl) dateEl.value = '';
+      setApptFilter('all');
+    }
+
+    function renderAppointmentsTable() {
+      const tbody = document.getElementById('appointments-table-body');
+      if (!tbody) return;
+
+      document.querySelectorAll('.appt-filter-btn').forEach(btn => {
+        const active = btn.getAttribute('data-filter') === state.apptFilter;
+        btn.className = active
+          ? 'appt-filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-indigo-600 text-white transition cursor-pointer'
+          : 'appt-filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition cursor-pointer';
+      });
+
+      const q = (document.getElementById('appt-search-input')?.value || '').trim().toLowerCase();
+      const dateFilter = document.getElementById('appt-date-filter')?.value || '';
+
+      const filtered = state.appointments.filter(a => {
+        if (state.apptFilter !== 'all' && a.status !== state.apptFilter) return false;
+        if (dateFilter && a.date !== dateFilter) return false;
+        if (q) {
+          const hay = `${a.name} ${a.ic} ${a.phone} ${a.bookRecord || ''} ${a.visitType}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="6" class="px-4 py-8 text-center text-xs sm:text-sm text-slate-500">
+              No antenatal appointments match the current filter.
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      const statusBadgeMap = {
+        Confirmed: 'bg-indigo-100 text-indigo-800',
+        Attended: 'bg-emerald-100 text-emerald-800',
+        Rescheduled: 'bg-amber-100 text-amber-800',
+        Cancelled: 'bg-rose-100 text-rose-800'
+      };
+
+      tbody.innerHTML = filtered.map(a => {
+        const ga = formatGestationalAge(a.lmp);
+        const badgeClass = statusBadgeMap[a.status] || 'bg-slate-100 text-slate-800';
+        const isBlockedDay = Boolean(getBlockedInfo(a.date));
+
+        return `
+          <tr class="hover:bg-slate-50/70">
+            <td class="px-4 py-3 whitespace-nowrap">
+              <div class="font-bold text-slate-900">${escapeHtml(formatDisplayDate(a.date))}</div>
+              <div class="text-xs font-semibold text-indigo-700">${escapeHtml(a.slot)}</div>
+              ${isBlockedDay ? '<span class="inline-block mt-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700">Doctor Unavailable</span>' : ''}
+            </td>
+            <td class="px-4 py-3">
+              <div class="font-bold text-slate-900">${escapeHtml(a.name)}</div>
+              <div class="text-xs font-mono text-slate-500">${escapeHtml(a.ic)}</div>
+              ${a.bookRecord ? `<div class="text-[11px] font-mono text-teal-700">${escapeHtml(a.bookRecord)}</div>` : ''}
+            </td>
+            <td class="px-4 py-3 whitespace-nowrap text-xs font-medium text-slate-700">
+              ${escapeHtml(a.phone)}
+            </td>
+            <td class="px-4 py-3 text-xs">
+              <div class="font-semibold text-slate-800">${escapeHtml(a.visitType)}</div>
+              <div class="text-slate-500">
+                ${ga ? `GA: <strong>${escapeHtml(ga)}</strong>` : ''}
+                ${a.edd ? `${ga ? ' • ' : ''}EDD: ${escapeHtml(formatDisplayDate(a.edd))}` : ''}
+              </div>
+            </td>
+            <td class="px-4 py-3 whitespace-nowrap">
+              <span class="px-2.5 py-1 rounded-full text-xs font-bold ${badgeClass}">${escapeHtml(a.status)}</span>
+            </td>
+            <td class="px-4 py-3 whitespace-nowrap text-right no-print">
+              <div class="inline-flex flex-wrap items-center justify-end gap-1">
+                <button
+                  type="button"
+                  onclick="updateAppointmentStatus('${a.id}', 'Attended')"
+                  class="px-2 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-bold cursor-pointer"
+                >
+                  Attended
+                </button>
+                <button
+                  type="button"
+                  onclick="openRescheduleModal('${a.id}')"
+                  class="px-2 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-bold cursor-pointer"
+                >
+                  Reschedule
+                </button>
+                <button
+                  type="button"
+                  onclick="selectPatientForReminder('${a.id}')"
+                  class="px-2 py-1 rounded-lg bg-teal-50 hover:bg-teal-100 text-teal-800 text-xs font-bold cursor-pointer"
+                >
+                  WhatsApp
+                </button>
+                <button
+                  type="button"
+                  onclick="deleteAppointment('${a.id}')"
+                  class="px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold cursor-pointer"
+                >
+                  Delete
+                </button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function updateAppointmentStatus(id, newStatus) {
+      if (!state.isStaffAuthenticated) return;
+      const appt = state.appointments.find(a => a.id === id);
+      if (!appt) return;
+      appt.status = newStatus;
+      saveState();
+      renderAppointmentsTable();
+      showToast(`Marked ${appt.name} as ${newStatus}.`, 'success');
+    }
+
+    function deleteAppointment(id) {
+      if (!state.isStaffAuthenticated) return;
+      const appt = state.appointments.find(a => a.id === id);
+      state.appointments = state.appointments.filter(a => a.id !== id);
+      if (state.selectedPatientId === id) {
+        state.selectedPatientId = state.appointments[0]?.id || null;
+      }
+      saveState();
+      renderAppointmentsTable();
+      populateReminderPatientSelect();
+      updateWhatsAppPreview();
+      handleApptDateChange('staff');
+      handleApptDateChange('gf');
+      showToast(`Removed appointment${appt ? ` for ${appt.name}` : ''}.`, 'info');
+    }
+
+    /**
+     * Reschedule Modal
+     */
+    function openRescheduleModal(apptId) {
+      if (!state.isStaffAuthenticated) return;
+      const appt = state.appointments.find(a => a.id === apptId);
+      if (!appt) return;
+
+      document.getElementById('reschedule-appt-id').value = appt.id;
+      document.getElementById('reschedule-patient-subtitle').textContent =
+        `${appt.name} • Current: ${formatDisplayDate(appt.date)} at ${appt.slot}`;
+
+      const dateInput = document.getElementById('reschedule-date-input');
+      dateInput.value = getFirstAvailableClinicDate();
+      document.getElementById('reschedule-slot-input').value = '';
+      document.getElementById('reschedule-slot-label').textContent = 'None selected';
+
+      renderRescheduleSlots();
+      document.getElementById('reschedule-modal').classList.remove('hidden');
+    }
+
+    function closeRescheduleModal() {
+      document.getElementById('reschedule-modal').classList.add('hidden');
+    }
+
+    function renderRescheduleSlots() {
+      const apptId = document.getElementById('reschedule-appt-id').value;
+      const dateStr = document.getElementById('reschedule-date-input').value;
+      const grid = document.getElementById('reschedule-slots-grid');
+      const statusEl = document.getElementById('reschedule-date-status');
+      document.getElementById('reschedule-slot-input').value = '';
+      document.getElementById('reschedule-slot-label').textContent = 'None selected';
+
+      if (!isClinicDay(dateStr)) {
+        statusEl.textContent = 'Select a Tuesday or Thursday date.';
+        statusEl.className = 'text-xs font-bold text-amber-700 mt-1';
+        grid.innerHTML = '';
+        return;
+      }
+
+      const blocked = getBlockedInfo(dateStr);
+      if (blocked) {
+        statusEl.textContent = `Doctor not available (${blocked.reason})`;
+        statusEl.className = 'text-xs font-bold text-rose-700 mt-1';
+        grid.innerHTML = '';
+        return;
+      }
+
+      statusEl.textContent = `Available slots on ${formatDisplayDate(dateStr)}`;
+      statusEl.className = 'text-xs font-bold text-emerald-700 mt-1';
+
+      grid.innerHTML = TIME_SLOTS.map(slot => {
+        const taken = isSlotBooked(dateStr, slot, apptId);
+        if (taken) {
+          return `<button type="button" disabled class="py-2 px-2 rounded-xl border border-slate-200 bg-slate-100 text-slate-400 text-xs font-semibold cursor-not-allowed">${slot} (Booked)</button>`;
+        }
+        return `
+          <button
+            type="button"
+            data-reslot="${slot}"
+            onclick="selectRescheduleSlot('${slot}')"
+            class="reschedule-slot-btn py-2 px-2 rounded-xl border border-slate-300 bg-white hover:border-indigo-500 hover:bg-indigo-50 text-slate-800 text-xs font-bold transition cursor-pointer"
+          >
+            ${slot}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function selectRescheduleSlot(slot) {
+      document.getElementById('reschedule-slot-input').value = slot;
+      document.getElementById('reschedule-slot-label').textContent = slot;
+      document.querySelectorAll('.reschedule-slot-btn').forEach(btn => {
+        const active = btn.getAttribute('data-reslot') === slot;
+        btn.className = active
+          ? 'reschedule-slot-btn py-2 px-2 rounded-xl border-2 border-indigo-600 bg-indigo-600 text-white text-xs font-bold transition cursor-pointer'
+          : 'reschedule-slot-btn py-2 px-2 rounded-xl border border-slate-300 bg-white hover:border-indigo-500 hover:bg-indigo-50 text-slate-800 text-xs font-bold transition cursor-pointer';
+      });
+    }
+
+    function handleRescheduleSubmit(event) {
+      event.preventDefault();
+      if (!state.isStaffAuthenticated) return;
+
+      const apptId = document.getElementById('reschedule-appt-id').value;
+      const newDate = document.getElementById('reschedule-date-input').value;
+      const newSlot = document.getElementById('reschedule-slot-input').value;
+
+      if (!isClinicDay(newDate) || getBlockedInfo(newDate) || !newSlot || isSlotBooked(newDate, newSlot, apptId)) {
+        showToast('Please pick a valid open Tuesday/Thursday slot.', 'error');
+        return;
+      }
+
+      const appt = state.appointments.find(a => a.id === apptId);
+      if (!appt) return;
+
+      appt.date = newDate;
+      appt.slot = newSlot;
+      appt.status = 'Rescheduled';
+      state.selectedPatientId = appt.id;
+      saveState();
+
+      closeRescheduleModal();
+      renderAppointmentsTable();
+      populateReminderPatientSelect();
+      updateWhatsAppPreview();
+      handleApptDateChange('staff');
+      handleApptDateChange('gf');
+      showToast(`Rescheduled ${appt.name} to ${formatDisplayDate(newDate)} at ${newSlot}.`, 'success');
+    }
+
+    /**
+     * Doctor Leave / Blocked Dates Table
+     */
+    function setBlockReasonPreset(reason) {
+      const inp = document.getElementById('block-reason-input');
+      if (inp) inp.value = reason;
+    }
+
+    function handleAddBlockedDate(event) {
+      event.preventDefault();
+      if (!state.isStaffAuthenticated) return;
+
+      const dateInput = document.getElementById('block-date-input');
+      const reasonInput = document.getElementById('block-reason-input');
+      const dateVal = dateInput.value;
+      const reasonVal = reasonInput.value.trim() || 'Doctor not available';
+
+      if (!dateVal) {
+        showToast('Please select a date.', 'error');
+        return;
+      }
+
+      const existing = state.blockedDates.find(b => b.date === dateVal);
+      if (existing) {
+        existing.reason = reasonVal;
+        showToast(`Updated ${formatDisplayDate(dateVal)} (${reasonVal}).`, 'info');
+      } else {
+        state.blockedDates.push({
+          id: 'blk-' + Date.now(),
+          date: dateVal,
+          reason: reasonVal
+        });
+        state.blockedDates.sort((a, b) => a.date.localeCompare(b.date));
+        showToast(`Blocked ${formatDisplayDate(dateVal)} — ${reasonVal}.`, 'success');
+      }
+
+      reasonInput.value = 'Doctor not available';
+      saveState();
+      renderBlockedDatesTable();
+      renderAppointmentsTable();
+      handleApptDateChange('staff');
+      handleApptDateChange('gf');
+    }
+
+    function removeBlockedDate(id) {
+      if (!state.isStaffAuthenticated) return;
+      state.blockedDates = state.blockedDates.filter(b => b.id !== id);
+      saveState();
+      renderBlockedDatesTable();
+      renderAppointmentsTable();
+      handleApptDateChange('staff');
+      handleApptDateChange('gf');
+      showToast('Blocked date removed.', 'info');
+    }
+
+    function renderBlockedDatesTable() {
+      const tbody = document.getElementById('blocked-dates-table-body');
+      if (!tbody) return;
+
+      if (state.blockedDates.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="3" class="px-4 py-6 text-center text-xs sm:text-sm text-slate-500">
+              No doctor leave or unavailable dates recorded.
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      tbody.innerHTML = state.blockedDates.map(b => {
+        const affectedCount = state.appointments.filter(a => a.date === b.date && a.status !== 'Cancelled').length;
+        return `
+          <tr>
+            <td class="px-4 py-3 font-bold text-slate-900">${escapeHtml(formatDisplayDate(b.date))}</td>
+            <td class="px-4 py-3">
+              <span class="font-semibold text-rose-700">${escapeHtml(b.reason)}</span>
+              ${affectedCount > 0 ? `<div class="text-[11px] text-amber-700 font-semibold">${affectedCount} active appointment(s) on this date</div>` : ''}
+            </td>
+            <td class="px-4 py-3 text-right">
+              <button
+                type="button"
+                onclick="removeBlockedDate('${b.id}')"
+                class="px-3 py-1 rounded-lg bg-slate-100 hover:bg-rose-100 text-slate-700 hover:text-rose-700 text-xs font-bold transition cursor-pointer"
+              >
+                Unblock
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    /**
+     * WhatsApp Reminder Composer
+     */
+    function setReminderLang(lang) {
+      state.reminderLang = lang;
+      ['en', 'ms', 'zh'].forEach(code => {
+        const btn = document.getElementById(`lang-btn-${code}`);
+        if (!btn) return;
+        btn.className = code === lang
+          ? 'px-3 py-1.5 rounded-xl text-xs font-bold border border-emerald-600 bg-emerald-600 text-white transition cursor-pointer'
+          : 'px-3 py-1.5 rounded-xl text-xs font-bold border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition cursor-pointer';
+      });
+      saveState();
+      updateWhatsAppPreview();
+    }
+
+    function setReminderMode(mode) {
+      state.reminderMode = mode;
+      ['reminder', 'reschedule'].forEach(m => {
+        const btn = document.getElementById(`mode-btn-${m}`);
+        if (!btn) return;
+        btn.className = m === mode
+          ? 'px-3 py-2 rounded-xl text-xs font-bold border border-teal-600 bg-teal-600 text-white transition cursor-pointer'
+          : 'px-3 py-2 rounded-xl text-xs font-bold border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition cursor-pointer';
+      });
+      saveState();
+      updateWhatsAppPreview();
+    }
+
+    function populateReminderPatientSelect() {
+      const sel = document.getElementById('reminder-patient-select');
+      if (!sel) return;
+
+      if (state.appointments.length === 0) {
+        sel.innerHTML = '<option value="">No appointments available</option>';
+        return;
+      }
+
+      if (!state.appointments.some(a => a.id === state.selectedPatientId)) {
+        state.selectedPatientId = state.appointments[0].id;
+      }
+
+      sel.innerHTML = state.appointments.map(a => `
+        <option value="${a.id}" ${a.id === state.selectedPatientId ? 'selected' : ''}>
+          ${escapeHtml(a.name)} — ${escapeHtml(formatDisplayDate(a.date))} (${escapeHtml(a.slot)})
+        </option>
+      `).join('');
+    }
+
+    function handleReminderPatientChange(id) {
+      state.selectedPatientId = id;
+      saveState();
+      updateWhatsAppPreview();
+    }
+
+    function selectPatientForReminder(id) {
+      state.selectedPatientId = id;
+      saveState();
+      populateReminderPatientSelect();
+      updateWhatsAppPreview();
+      document.getElementById('whatsapp-message-preview')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    function buildWhatsAppMessage(appt) {
+      if (!appt) return '';
+      const dateStr = formatDisplayDate(appt.date);
+      const slotStr = appt.slot;
+      const blocked = getBlockedInfo(appt.date);
+      const reasonStr = blocked ? blocked.reason : 'Doctor not available';
+
+      if (state.reminderMode === 'reschedule') {
+        if (state.reminderLang === 'ms') {
+          return `Salam/Hai ${appt.name}, temujanji antenatal anda di Klinik Harmoni Miri pada ${dateStr} (${slotStr}) perlu dijadualkan semula kerana ${reasonStr}. Sila hubungi klinik untuk memilih slot Selasa atau Khamis yang baharu. Terima kasih.`;
+        }
+        if (state.reminderLang === 'zh') {
+          return `您好 ${appt.name}，您在 Klinik Harmoni Miri 原定于 ${dateStr}（${slotStr}）的产检因${reasonStr}需要改期。请联系诊所重新安排周二或周四的时段，谢谢。`;
+        }
+        return `Hello ${appt.name}, your antenatal appointment at Klinik Harmoni Miri on ${dateStr} (${slotStr}) needs to be rescheduled because ${reasonStr}. Please contact the clinic to pick a new Tuesday or Thursday slot. Thank you.`;
+      }
+
+      if (state.reminderLang === 'ms') {
+        return `Peringatan Temujanji Antenatal — Klinik Harmoni Miri\nNama: ${appt.name}\nTarikh: ${dateStr}\nMasa: ${slotStr}\nJenis Lawatan: ${appt.visitType}\nSila bawa Buku Pink & Kad Pengenalan (IC).`;
+      }
+      if (state.reminderLang === 'zh') {
+        return `产检预约提醒 — Klinik Harmoni Miri\n姓名：${appt.name}\n日期：${dateStr}\n时间：${slotStr}\n产检项目：${appt.visitType}\n请携带产检本（Pink Book）及身份证。`;
+      }
+      return `Antenatal Appointment Reminder — Klinik Harmoni Miri\nPatient: ${appt.name}\nDate: ${dateStr}\nTime: ${slotStr}\nVisit: ${appt.visitType}\nPlease bring your Pink Book and IC.`;
+    }
+
+    function updateWhatsAppPreview() {
+      const textarea = document.getElementById('whatsapp-message-preview');
+      if (!textarea) return;
+      const appt = state.appointments.find(a => a.id === state.selectedPatientId) || state.appointments[0];
+      textarea.value = buildWhatsAppMessage(appt);
+    }
+
+    function copyWhatsAppMessage() {
+      const textarea = document.getElementById('whatsapp-message-preview');
+      if (!textarea) return;
+      textarea.select();
+      document.execCommand('copy');
+      showToast('WhatsApp message copied to clipboard.', 'success');
+    }
+
+    function openWhatsAppForSelected() {
+      const appt = state.appointments.find(a => a.id === state.selectedPatientId) || state.appointments[0];
+      const text = document.getElementById('whatsapp-message-preview')?.value || '';
+      const digits = appt ? normalizeWhatsAppPhone(appt.phone) : '';
+      const url = digits
+        ? `https://wa.me/${digits}?text=${encodeURIComponent(text)}`
+        : `https://wa.me/?text=${encodeURIComponent(text)}`;
+      window.open(url, '_blank', 'noopener,noreferrer');
+    }
+
+    /**
+     * CSV & JSON Export Helpers
+     */
+    function downloadFile(filename, content, mimeType) {
+      const blob = new Blob([content], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    function exportAppointmentsCSV() {
+      if (!state.isStaffAuthenticated) return;
+      const headers = ['ID', 'Date', 'Slot', 'Name', 'IC', 'Phone', 'BookRecord', 'LMP', 'EDD', 'Gravida', 'VisitType', 'Risk', 'Status', 'Source', 'Notes'];
+      const rows = state.appointments.map(a =>
+        [a.id, a.date, a.slot, a.name, a.ic, a.phone, a.bookRecord, a.lmp, a.edd, a.gravida, a.visitType, a.risk, a.status, a.source, a.notes]
+          .map(val => `"${String(val || '').replace(/"/g, '""')}"`)
+          .join(',')
+      );
+      downloadFile('klinik-harmoni-miri-appointments.csv', [headers.join(','), ...rows].join('\n'), 'text/csv;charset=utf-8;');
+      showToast('Exported appointments CSV.', 'success');
+    }
+
+    function exportAppointmentsJSON() {
+      if (!state.isStaffAuthenticated) return;
+      const payload = JSON.stringify({
+        exportedAt: new Date().toISOString(),
+        appointments: state.appointments,
+        blockedDates: state.blockedDates
+      }, null, 2);
+      downloadFile('klinik-harmoni-miri-backup.json', payload, 'application/json');
+      showToast('Exported appointments JSON backup.', 'success');
+    }
+
+    function refreshAllViews() {
+      updateNavCounters();
+      renderAppointmentsTable();
+      renderBlockedDatesTable();
+      populateReminderPatientSelect();
+      updateWhatsAppPreview();
+      handleApptDateChange('staff');
+      handleApptDateChange('gf');
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('footer-year').textContent = new Date().getFullYear();
+      loadState();
+      updateNavCounters();
+
+      const firstOpenDate = getFirstAvailableClinicDate();
+      if (firstOpenDate) {
+        document.getElementById('staff-appt-date').value = firstOpenDate;
+        document.getElementById('gf-appt-date').value = firstOpenDate;
+      }
+
+      const upcoming = getUpcomingClinicDates(4);
+      const blockDateInput = document.getElementById('block-date-input');
+      if (blockDateInput && upcoming.length > 0) {
+        blockDateInput.value = upcoming[upcoming.length - 1];
+      }
+
+      setReminderLang(state.reminderLang);
+      setReminderMode(state.reminderMode);
+      applyAccessControlUI();
+      switchTab('self-booking');
+    });
+  </script>
+</body>
+</html>
+```
